@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice AI Agent</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0f1e;
+            --surface: #111827;
+            --surface-2: #1a2235;
+            --surface-3: #1f2d45;
+            --border: #1e3a5f;
+            --border-light: #2a4a72;
+            --accent: #3b82f6;
+            --accent-dim: rgba(59, 130, 246, 0.15);
+            --accent-hover: #2563eb;
+            --text: #e2e8f0;
+            --text-muted: #64748b;
+            --text-dim: #94a3b8;
+            --user-msg: #1d4ed8;
+            --bot-msg: #1a2235;
+            --error: #ef4444;
+            --error-dim: rgba(239, 68, 68, 0.15);
+            --success: #10b981;
+            --success-dim: rgba(16, 185, 129, 0.15);
+            --warn: #f59e0b;
+            --warn-dim: rgba(245, 158, 11, 0.12);
+            --radius: 14px;
+            --radius-sm: 8px;
+            --shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+            --drawer-w: 380px;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ── Layout ── */
+        .app-shell {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            max-width: 1100px;
+            gap: 0;
+            position: relative;
+        }
+
+        /* ── Main Chat Panel ── */
+        .chat-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            transition: padding-right 0.35s cubic-bezier(.4, 0, .2, 1);
+        }
+
+        .chat-panel.drawer-open {
+            padding-right: var(--drawer-w);
+        }
+
+        .header {
+            padding: 20px 24px 16px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-shrink: 0;
+        }
+
+        .header-left {
+            flex: 1;
+        }
+
+        .header h1 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--error);
+            flex-shrink: 0;
+            transition: background 0.3s;
+        }
+
+        .status-dot.connected {
+            background: var(--success);
+            box-shadow: 0 0 6px var(--success);
+        }
+
+        /* Mode badge */
+        .mode-badge {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 2px 9px;
+            border-radius: 99px;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            background: var(--surface-3);
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .mode-badge.general {
+            background: var(--accent-dim);
+            color: #60a5fa;
+            border-color: rgba(59, 130, 246, 0.3);
+        }
+
+        .mode-badge.ir {
+            background: var(--success-dim);
+            color: #34d399;
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+
+        .mode-badge.hybrid {
+            background: var(--warn-dim);
+            color: #fbbf24;
+            border-color: rgba(245, 158, 11, .3);
+        }
+
+        /* Settings button */
+        .icon-btn {
+            width: 38px;
+            height: 38px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--surface-2);
+            color: var(--text-dim);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .icon-btn:hover {
+            background: var(--surface-3);
+            color: var(--text);
+            border-color: var(--border-light);
+        }
+
+        .icon-btn.active {
+            background: var(--accent-dim);
+            color: var(--accent);
+            border-color: rgba(59, 130, 246, 0.4);
+        }
+
+        /* ── Chat Log ── */
+        .chat-log {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: var(--bg);
+        }
+
+        .chat-log::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .chat-log::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .chat-log::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .message {
+            max-width: 76%;
+            padding: 11px 15px;
+            border-radius: var(--radius);
+            font-size: 0.92rem;
+            line-height: 1.55;
+            animation: msgIn 0.25s ease;
+        }
+
+        @keyframes msgIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.system {
+            align-self: center;
+            max-width: 100%;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            padding: 3px 10px;
+            text-align: center;
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #1d4ed8, #2563eb);
+            color: white;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 12px rgba(29, 78, 216, 0.3);
+        }
+
+        .message.bot {
+            align-self: flex-start;
+            background: var(--bot-msg);
+            border: 1px solid var(--border);
+            border-bottom-left-radius: 4px;
+        }
+
+        /* ── Controls ── */
+        .controls {
+            padding: 16px 24px;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .controls-inner {
+            display: flex;
+            gap: 12px;
+            margin: 0 auto;
+        }
+
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: 12px 28px;
+            font-size: 0.93rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        button:hover:not(:disabled) {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: var(--surface-3);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        button.mic-active {
+            background: var(--error);
+            animation: pulse 2s infinite;
+        }
+
+        button#connectBtn.connected {
+            background: var(--surface-3);
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+        }
+
+        button#connectBtn.connected:hover:not(:disabled) {
+            border-color: var(--error);
+            color: var(--error);
+            background: var(--error-dim);
+            box-shadow: none;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5);
+            }
+
+            70% {
+                box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        /* ── Settings Drawer ── */
+        .settings-drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: var(--drawer-w);
+            height: 100vh;
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transform: translateX(100%);
+            transition: transform 0.35s cubic-bezier(.4, 0, .2, 1);
+            z-index: 200;
+            box-shadow: -20px 0 40px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+        }
+
+        .settings-drawer.open {
+            transform: translateX(0);
+        }
+
+        .drawer-header {
+            padding: 20px 20px 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .drawer-title {
+            font-size: 1rem;
+            font-weight: 700;
+            flex: 1;
+        }
+
+        /* Tabs */
+        .tab-bar {
+            display: flex;
+            gap: 4px;
+            padding: 14px 16px 0;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+            border-bottom: none;
+            transition: all 0.2s;
+        }
+
+        .tab:hover {
+            color: var(--text-dim);
+        }
+
+        .tab.active {
+            background: var(--bg);
+            color: var(--text);
+            border-color: var(--border);
+            border-bottom-color: var(--bg);
+            margin-bottom: -1px;
+        }
+
+        .tab-panel {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .tab-panel.active {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .tab-panel::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .tab-panel::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        /* Form elements */
+        label {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        textarea,
+        input[type="text"] {
+            width: 100%;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.87rem;
+            padding: 12px;
+            resize: vertical;
+            transition: border-color 0.2s;
+            line-height: 1.5;
+        }
+
+        textarea:focus,
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-dim);
+        }
+
+        textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .char-count {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        .save-btn {
+            padding: 10px 20px;
+            font-size: 0.85rem;
+            align-self: flex-end;
+        }
+
+        .info-box {
+            background: var(--accent-dim);
+            border: 1px solid rgba(59, 130, 246, 0.25);
+            border-radius: var(--radius-sm);
+            padding: 10px 13px;
+            font-size: 0.8rem;
+            color: #93c5fd;
+            line-height: 1.5;
+        }
+
+        .info-box.ir {
+            background: var(--success-dim);
+            border-color: rgba(16, 185, 129, .25);
+            color: #6ee7b7;
+        }
+
+        .info-box.hybrid {
+            background: var(--warn-dim);
+            border-color: rgba(245, 158, 11, .25);
+            color: #fcd34d;
+        }
+
+        /* Drop zone */
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 28px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--surface-2);
+        }
+
+        .drop-zone:hover,
+        .drop-zone.drag-over {
+            border-color: var(--accent);
+            background: var(--accent-dim);
+        }
+
+        .drop-zone-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .drop-zone-text {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            line-height: 1.5;
+        }
+
+        .drop-zone-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* Doc list */
+        .doc-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .doc-item {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 10px 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: msgIn 0.2s ease;
+        }
+
+        .doc-icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .doc-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .doc-name {
+            font-size: 0.83rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .doc-meta {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .doc-del {
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            transition: all 0.15s;
+            flex-shrink: 0;
+        }
+
+        .doc-del:hover {
+            background: var(--error-dim);
+            color: var(--error);
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Upload spinner */
+        .upload-status {
+            font-size: 0.78rem;
+            color: var(--text-dim);
+            text-align: center;
+            padding: 6px 0;
+            display: none;
+        }
+
+        .upload-status.visible {
+            display: block;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: var(--surface-3);
+            border: 1px solid var(--border-light);
+            color: var(--text);
+            padding: 10px 20px;
+            border-radius: 99px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            z-index: 999;
+            transition: transform 0.3s cubic-bezier(.4, 0, .2, 1);
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.ok {
+            border-color: rgba(16, 185, 129, .4);
+            color: #6ee7b7;
+        }
+
+        .toast.err {
+            border-color: rgba(239, 68, 68, .4);
+            color: #fca5a5;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-shell">
+        <!-- ── Chat Panel ── -->
+        <div class="chat-panel" id="chatPanel">
+            <div class="header">
+                <div class="header-left">
+                    <h1>🎙️ Voice AI Agent</h1>
+                    <div class="header-meta">
+                        <div class="status">
+                            <div id="statusDot" class="status-dot"></div>
+                            <span id="statusText">Disconnected</span>
+                        </div>
+                        <span id="modeBadge" class="mode-badge general">General</span>
+                    </div>
+                </div>
+                <button class="icon-btn" id="settingsBtn" title="Configure Agent">⚙️</button>
+            </div>
+
+            <div class="chat-log" id="chatLog">
+                <div class="message system">Click Connect to start the session.</div>
+            </div>
+
+            <div class="controls">
+                <div class="controls-inner">
+                    <button id="connectBtn">⚡ Connect</button>
+                    <button id="micBtn" disabled>🎤 Start Speaking</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Settings Drawer ── -->
+        <div class="settings-drawer" id="settingsDrawer">
+            <div class="drawer-header">
+                <span class="drawer-title">⚙️ Configuration</span>
+                <button class="icon-btn" id="closeDrawerBtn" title="Close">✕</button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tab-bar">
+                <div class="tab active" id="tab-prompt" data-tab="prompt">Agent Prompt</div>
+                <div class="tab" id="tab-kb" data-tab="kb">Knowledge Base</div>
+            </div>
+
+            <!-- ── Prompt Tab ── -->
+            <div class="tab-panel active" id="panel-prompt">
+                <div id="modeInfoBox" class="info-box">
+                    <strong>General Mode</strong> — No system prompt set. The default voice assistant persona is used.
+                </div>
+
+                <div>
+                    <label for="promptTextarea">System Prompt</label>
+                    <textarea id="promptTextarea" rows="9"
+                        placeholder="Describe your agent's personality, tone, and constraints...&#10;&#10;Example: You are Max, a friendly pirate assistant who speaks in nautical metaphors!"></textarea>
+                    <div class="char-count"><span id="promptCharCount">0</span> characters</div>
+                </div>
+
+                <button class="save-btn" id="savePromptBtn">Save Prompt</button>
+            </div>
+
+            <!-- ── Knowledge Base Tab ── -->
+            <div class="tab-panel" id="panel-kb">
+                <div>
+                    <label>Upload Documents</label>
+                    <div class="drop-zone" id="dropZone">
+                        <div class="drop-zone-icon">📄</div>
+                        <div class="drop-zone-text">Drag &amp; drop files here<br>or <strong>click to browse</strong>
+                        </div>
+                        <div class="drop-zone-sub">PDF • TXT • MD • DOCX • DOC — max 20 MB</div>
+                    </div>
+                    <input type="file" id="fileInput" accept=".pdf,.txt,.md,.markdown,.doc,.docx" multiple>
+                    <div class="upload-status" id="uploadStatus">⏳ Uploading &amp; indexing...</div>
+                </div>
+
+                <div>
+                    <label>Uploaded Documents</label>
+                    <div class="doc-list" id="docList">
+                        <div class="message system" id="noDocsMsg">No documents uploaded yet.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ── CONFIG ────────────────────────────────────────────────────────────────────
+        const WS_URL = 'ws://localhost:3000/ws/call';
+        const API_BASE = 'http://localhost:3000';
+        const PROFILE_ID = 'default'; // The profile used for this page session
+
+        // ── STATE ─────────────────────────────────────────────────────────────────────
+        let ws = null;
+        let isRecording = false;
+        let audioContext = null;
+        let mediaStream = null;
+        let audioWorkletNode = null;
+        let audioQueue = [];
+        let isPlaying = false;
+        let nextPlayTime = 0;
+        let speakingHeartbeat = null;
+        let recordedChunks = [];
+        let currentMode = 'general';
+
+        // ── ELEMENTS ──────────────────────────────────────────────────────────────────
+        const chatLog = document.getElementById('chatLog');
+        const connectBtn = document.getElementById('connectBtn');
+        const micBtn = document.getElementById('micBtn');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const modeBadge = document.getElementById('modeBadge');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+        const settingsDrawer = document.getElementById('settingsDrawer');
+        const chatPanel = document.getElementById('chatPanel');
+        const promptTextarea = document.getElementById('promptTextarea');
+        const promptCharCount = document.getElementById('promptCharCount');
+        const savePromptBtn = document.getElementById('savePromptBtn');
+        const modeInfoBox = document.getElementById('modeInfoBox');
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const docList = document.getElementById('docList');
+        const noDocsMsg = document.getElementById('noDocsMsg');
+        const uploadStatus = document.getElementById('uploadStatus');
+        const toastEl = document.getElementById('toast');
+
+        // ── TOAST ─────────────────────────────────────────────────────────────────────
+        let toastTimer;
+        function showToast(msg, type = '') {
+            clearTimeout(toastTimer);
+            toastEl.textContent = msg;
+            toastEl.className = `toast show ${type}`;
+            toastTimer = setTimeout(() => { toastEl.className = 'toast'; }, 3000);
+        }
+
+        // ── CHAT LOG ──────────────────────────────────────────────────────────────────
+        function logMessage(text, type = 'system') {
+            const el = document.createElement('div');
+            el.className = `message ${type}`;
+            el.textContent = text;
+            chatLog.appendChild(el);
+            chatLog.scrollTop = chatLog.scrollHeight;
+            return el;
+        }
+
+        // ── MODE UI ───────────────────────────────────────────────────────────────────
+        const MODE_LABELS = {
+            general: 'General',
+            ir: 'Info Retrieval',
+            hybrid: 'Hybrid'
+        };
+        const MODE_INFO = {
+            general: '<strong>General Mode</strong> — Using the system prompt as the agent\'s persona. No knowledge base active.',
+            ir: '<strong>Info Retrieval Mode</strong> — The agent answers strictly from your uploaded documents.',
+            hybrid: '<strong>Hybrid Mode</strong> — Agent uses the system prompt persona with your knowledge base as the primary source of truth.'
+        };
+        const NO_PROMPT_INFO = '<strong>General Mode</strong> — No system prompt set. The default voice assistant persona is used.';
+
+        function updateModeUI(mode) {
+            currentMode = mode;
+            modeBadge.textContent = MODE_LABELS[mode] || mode;
+            modeBadge.className = `mode-badge ${mode}`;
+            modeInfoBox.innerHTML = MODE_INFO[mode] || NO_PROMPT_INFO;
+            modeInfoBox.className = `info-box ${mode}`;
+        }
+
+        // ── CONNECTION STATUS ─────────────────────────────────────────────────────────
+        function updateStatus(connected) {
+            statusDot.className = `status-dot ${connected ? 'connected' : ''}`;
+            statusText.textContent = connected ? 'Connected' : 'Disconnected';
+            connectBtn.textContent = connected ? '⏏ Disconnect' : '⚡ Connect';
+            connectBtn.className = connected ? 'connected' : '';
+            micBtn.disabled = !connected;
+        }
+
+        // ── SETTINGS DRAWER ───────────────────────────────────────────────────────────
+        function toggleDrawer(open) {
+            const isOpen = open !== undefined ? open : !settingsDrawer.classList.contains('open');
+            settingsDrawer.classList.toggle('open', isOpen);
+            chatPanel.classList.toggle('drawer-open', isOpen);
+            settingsBtn.classList.toggle('active', isOpen);
+        }
+
+        settingsBtn.addEventListener('click', () => toggleDrawer());
+        closeDrawerBtn.addEventListener('click', () => toggleDrawer(false));
+
+        // ── TABS ──────────────────────────────────────────────────────────────────────
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(`panel-${tab.dataset.tab}`).classList.add('active');
+            });
+        });
+
+        // ── SYSTEM PROMPT ─────────────────────────────────────────────────────────────
+        promptTextarea.addEventListener('input', () => {
+            promptCharCount.textContent = promptTextarea.value.length;
+        });
+
+        savePromptBtn.addEventListener('click', async () => {
+            savePromptBtn.disabled = true;
+            savePromptBtn.textContent = 'Saving...';
+            try {
+                const res = await fetch(`${API_BASE}/api/config/prompt`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ profileId: PROFILE_ID, prompt: promptTextarea.value }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Save failed');
+                updateModeUI(data.mode);
+                showToast('✅ Prompt saved!', 'ok');
+
+                // Immediately trigger agent to introduce itself in new persona
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ type: 'update_prompt' }));
+                }
+            } catch (err) {
+                showToast(`❌ ${err.message}`, 'err');
+            } finally {
+                savePromptBtn.disabled = false;
+                savePromptBtn.textContent = 'Save Prompt';
+            }
+        });
+
+        // ── KNOWLEDGE BASE ────────────────────────────────────────────────────────────
+        function getDocIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            if (ext === 'pdf') return '📕';
+            if (ext === 'doc' || ext === 'docx') return '📘';
+            if (ext === 'md' || ext === 'markdown') return '📝';
+            return '📄';
+        }
+
+        function renderDocs(docs) {
+            // Remove all doc items (keep the noDocsMsg)
+            docList.querySelectorAll('.doc-item').forEach(el => el.remove());
+
+            if (!docs || docs.length === 0) {
+                noDocsMsg.style.display = '';
+                return;
+            }
+            noDocsMsg.style.display = 'none';
+
+            docs.forEach(doc => {
+                const item = document.createElement('div');
+                item.className = 'doc-item';
+                item.dataset.docId = doc.docId;
+                item.innerHTML = `
+            <span class="doc-icon">${getDocIcon(doc.filename)}</span>
+            <div class="doc-info">
+                <div class="doc-name" title="${doc.filename}">${doc.filename}</div>
+                <div class="doc-meta">${doc.chunkCount} chunk${doc.chunkCount !== 1 ? 's' : ''} indexed</div>
+            </div>
+            <button class="doc-del" title="Delete document">✕</button>`;
+                item.querySelector('.doc-del').addEventListener('click', () => deleteDoc(doc.docId));
+                docList.appendChild(item);
+            });
+        }
+
+        async function loadDocs() {
+            try {
+                const res = await fetch(`${API_BASE}/api/config/kb/${PROFILE_ID}`);
+                const data = await res.json();
+                renderDocs(data.documents || []);
+                updateModeUI(data.mode);
+                // Also update prompt textarea if we have a preview
+                if (data.systemPromptPreview !== null && data.systemPromptPreview !== undefined) {
+                    // Only set if textarea is empty (don't overwrite user typing)
+                    if (!promptTextarea.value) {
+                        // We only have a preview; user can reload the full prompt from the field
+                    }
+                }
+            } catch { /* might not be set yet */ }
+        }
+
+        async function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('profileId', PROFILE_ID);
+
+            const res = await fetch(`${API_BASE}/api/config/kb/upload`, {
+                method: 'POST',
+                body: formData,
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Upload failed');
+            return data;
+        }
+
+        async function uploadFiles(files) {
+            if (!files || files.length === 0) return;
+            uploadStatus.classList.add('visible');
+            uploadStatus.textContent = `⏳ Uploading ${files.length} file${files.length > 1 ? 's' : ''}...`;
+            let succeeded = 0;
+            for (const file of files) {
+                try {
+                    await uploadFile(file);
+                    succeeded++;
+                } catch (err) {
+                    showToast(`❌ ${file.name}: ${err.message}`, 'err');
+                }
+            }
+            uploadStatus.classList.remove('visible');
+            if (succeeded > 0) showToast(`✅ ${succeeded} file${succeeded > 1 ? 's' : ''} indexed!`, 'ok');
+            await loadDocs();
+        }
+
+        async function deleteDoc(docId) {
+            try {
+                const res = await fetch(`${API_BASE}/api/config/kb/${PROFILE_ID}/${docId}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Delete failed');
+                updateModeUI(data.mode);
+                await loadDocs();
+                showToast('🗑️ Document removed', 'ok');
+            } catch (err) {
+                showToast(`❌ ${err.message}`, 'err');
+            }
+        }
+
+        // Drag & drop
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+        dropZone.addEventListener('drop', async e => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            await uploadFiles(Array.from(e.dataTransfer.files));
+        });
+        dropZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', async () => {
+            await uploadFiles(Array.from(fileInput.files));
+            fileInput.value = ''; // Reset so same file can be re-uploaded
+        });
+
+        // ── WEBSOCKET ─────────────────────────────────────────────────────────────────
+        function toggleConnection() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                disconnect();
+            } else {
+                connect();
+            }
+        }
+
+        function connect() {
+            logMessage('Connecting to server...', 'system');
+            ws = new WebSocket(WS_URL);
+
+            ws.onopen = () => {
+                updateStatus(true);
+                ws.send(JSON.stringify({ type: 'start', language: 'en', profile_id: PROFILE_ID }));
+            };
+
+            ws.onmessage = async (event) => {
+                const msg = JSON.parse(event.data);
+                switch (msg.type) {
+                    case 'session_ready':
+                        logMessage(msg.greeting, 'bot');
+                        break;
+                    case 'response':
+                        if (msg.transcript) logMessage(msg.transcript, 'user');
+                        if (msg.text) logMessage(msg.text, 'bot');
+                        if (msg.action === 'close' || msg.action === 'escalate') {
+                            setTimeout(disconnect, 2000);
+                        }
+                        break;
+                    case 'audio_chunk':
+                        queueAudio(msg.data);
+                        break;
+                    case 'closed':
+                        logMessage(`Call ended. Total turns: ${msg.metrics?.total_turns || 0}`, 'system');
+                        break;
+                    case 'error':
+                        logMessage('Error: ' + msg.message, 'system');
+                        break;
+                }
+            };
+
+            ws.onclose = () => { updateStatus(false); stopRecording(); logMessage('Disconnected.', 'system'); };
+            ws.onerror = (err) => { logMessage('WebSocket error', 'system'); console.error(err); };
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.send(JSON.stringify({ type: 'end' }));
+                setTimeout(() => ws.close(), 100);
+            }
+            stopRecording();
+        }
+
+        // ── TTS PLAYBACK ──────────────────────────────────────────────────────────────
+        async function initAudioOutput() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            }
+            if (audioContext.state === 'suspended') await audioContext.resume();
+        }
+
+        function queueAudio(base64Data) {
+            if (isRecording) toggleRecording();
+            const bytes = Uint8Array.from(atob(base64Data), c => c.charCodeAt(0));
+            audioQueue.push(bytes.buffer);
+            if (!isPlaying) playNextAudio();
+        }
+
+        async function playNextAudio() {
+            if (audioQueue.length === 0) { isPlaying = false; return; }
+            isPlaying = true;
+            await initAudioOutput();
+            const buf = audioQueue.shift();
+            try {
+                const decoded = await audioContext.decodeAudioData(buf);
+                const source = audioContext.createBufferSource();
+                source.buffer = decoded;
+                source.connect(audioContext.destination);
+                source.onended = () => playNextAudio();
+                const startTime = nextPlayTime < audioContext.currentTime ? audioContext.currentTime : nextPlayTime;
+                source.start(startTime);
+                nextPlayTime = startTime + decoded.duration;
+            } catch { playNextAudio(); }
+        }
+
+        // ── MIC RECORDING ─────────────────────────────────────────────────────────────
+        async function toggleRecording() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) return;
+            isRecording ? stopRecording() : startRecording();
+        }
+
+        async function startRecording() {
+            try {
+                await initAudioOutput();
+                mediaStream = await navigator.mediaDevices.getUserMedia({
+                    audio: { echoCancellation: true, noiseSuppression: true }
+                });
+
+                const mediaRecorder = new MediaRecorder(mediaStream, { mimeType: 'audio/webm' });
+                recordedChunks = [];
+
+                mediaRecorder.ondataavailable = async (e) => {
+                    if (e.data.size > 0 && isRecording && ws && ws.readyState === WebSocket.OPEN) {
+                        recordedChunks.push(e.data);
+                    }
+                };
+                mediaRecorder.onstop = async () => {
+                    if (ws && ws.readyState === WebSocket.OPEN && recordedChunks.length > 0) {
+                        logMessage('Processing voice...', 'system');
+                        const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+                        const buffer = await blob.arrayBuffer();
+                        const b64 = btoa(String.fromCharCode(...new Uint8Array(buffer)));
+                        ws.send(JSON.stringify({ type: 'audio', data: b64 }));
+                    }
+                    recordedChunks = [];
+                };
+
+                mediaRecorder.start(100);
+                audioWorkletNode = mediaRecorder;
+                isRecording = true;
+                micBtn.classList.add('mic-active');
+                micBtn.textContent = '⏹️ Stop Speaking';
+                logMessage('Listening...', 'system');
+
+                speakingHeartbeat = setInterval(() => {
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({ type: 'client_speaking' }));
+                    }
+                }, 3000);
+
+                if (isPlaying) {
+                    audioQueue = [];
+                    ws.send(JSON.stringify({ type: 'barge_in' }));
+                }
+            } catch (err) {
+                console.error('Mic error:', err);
+                logMessage('Microphone access denied or failed.', 'system');
+            }
+        }
+
+        function stopRecording() {
+            if (!isRecording) return;
+            isRecording = false;
+            clearInterval(speakingHeartbeat);
+            speakingHeartbeat = null;
+            micBtn.classList.remove('mic-active');
+            micBtn.textContent = '🎤 Start Speaking';
+            if (audioWorkletNode) { audioWorkletNode.stop(); audioWorkletNode = null; }
+            if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+        }
+
+        // ── EVENTS ────────────────────────────────────────────────────────────────────
+        connectBtn.addEventListener('click', toggleConnection);
+        micBtn.addEventListener('click', toggleRecording);
+
+        // ── INIT ──────────────────────────────────────────────────────────────────────
+        (async function init() {
+            await loadDocs();
+            // Also load the saved prompt for this profile
+            try {
+                const res = await fetch(`${API_BASE}/api/config/prompt/${PROFILE_ID}`);
+                const data = await res.json();
+                if (data.systemPromptPreview) {
+                    promptTextarea.value = data.systemPromptPreview;
+                    promptCharCount.textContent = data.systemPromptPreview.length;
+                }
+                updateModeUI(data.mode);
+            } catch { /* server might not be running yet */ }
+        })();
+    </script>
+
+</body>
+
+</html>
